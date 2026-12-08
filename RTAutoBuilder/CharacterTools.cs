@@ -40,6 +40,7 @@ public enum CharacterEnum
     Eogunn = 17,
     CustomNavigator = 18,
     CustomCompanion = 19,
+    Stella = 20,
 }
 
 public static class CharacterTools
@@ -64,7 +65,8 @@ public static class CharacterTools
         { CharacterEnum.Uralon, [ "c222cb0668ea49f4a9ac04de2a3e25ba"] },
         { CharacterEnum.Eogunn, [ "2e5e746cc6d043ab8d395c67d07ac56b"] },
         { CharacterEnum.CustomNavigator, [] },
-        { CharacterEnum.CustomCompanion, [] }
+        { CharacterEnum.CustomCompanion, [] },
+        { CharacterEnum.Stella, [ "749a845097f94b0186c2a30db8ce620f"] },
     };
 
     public static CharacterEnum GetChar(BaseUnitEntity entity)

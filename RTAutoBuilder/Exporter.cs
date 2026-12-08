@@ -70,7 +70,7 @@ internal class Exporter
         List<int> choices = [];
         List<int> bitsPerChoice = [];
 
-        choices.Add(2);
+        choices.Add(3);
         bitsPerChoice.Add(5);
 
         var character = CharacterTools.GetChar(entity);
