@@ -121,8 +121,16 @@ internal static class BuildCodeDecoder
         BlueprintCareerPath secondArchetype;
         try
         {
-            result.FirstArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
-            result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
+            if (result.Version < 3)
+            {
+                result.FirstArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath, 4);
+                result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath, 4);
+            }
+            else
+            {
+                result.FirstArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
+                result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
+            }
             firstArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(result.FirstArchetype);
             secondArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(result.SecondArchetype);
         }
@@ -290,6 +298,7 @@ internal static class BuildCodeDecoder
             {
                 length = GetGroupLength(mappedGroup);
             }
+
             int value = Read(length);
             //Main.Log.Log($"Read {length} bits, value: {value}, new offset: {_bitOffset}, mapped group: {mappedGroup}, original group: {featureGroup}");
             if (value == 0)
