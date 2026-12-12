@@ -6,6 +6,7 @@ namespace RTAutoBuilder;
 public class BuildPlan
 {
     public int Version;
+    public int PlanVersion;
     public string UnitId = null!;
     public string? Homeworld;
     public string? Origin;
@@ -14,6 +15,13 @@ public class BuildPlan
     public string BuildComment = string.Empty;
     public string BuildCode = null!;
     public Dictionary<string, List<PlanRankEntry>> Selections = [];
+    public Dictionary<string, int> Attributes = [];
+    public Dictionary<string, string> ChargenSelections = [];
+
+    public string? GetChargenSelection(FeatureGroup group)
+    {
+        return ChargenSelections.TryGetValue(group.ToString(), out var selection) ? selection : null;
+    }
     public class PlanRankEntry
     {
         public string FeatureGroup = null!;

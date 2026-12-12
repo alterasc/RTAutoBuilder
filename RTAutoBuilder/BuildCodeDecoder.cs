@@ -10,6 +10,8 @@ namespace RTAutoBuilder;
 internal static class BuildCodeDecoder
 {
     public const string ExemplarArchetype = "bcefe9c41c7841c9a99b1dbac1793025";
+
+    public const int CurrentBuildPlanVersion = 2;
     public static class Base62
     {
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -142,31 +144,30 @@ internal static class BuildCodeDecoder
         {
             throw new Exception("Plan must have all archetypes set.");
         }
-        foreach (var _ in PlayerStatsSorted)
+        foreach (var stat in PlayerStatsSorted)
         {
-            unpacker.Read(2);
+            result.Attributes[stat] = unpacker.Read(2);
         }
-        // reading them to progress offset, not using them for now
         result.Homeworld = unpacker.ReadGroup(FeatureGroup.ChargenHomeworld);
 
-        unpacker.ReadGroup(FeatureGroup.ChargenImperialWorld);
+        result.ChargenSelections[nameof(FeatureGroup.ChargenImperialWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenImperialWorld);
 
         if (result.Version == 1)
         {
             // ForgeWorld was 1 bit shorter
-            unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld, 2);
+            result.ChargenSelections[nameof(FeatureGroup.ChargenForgeWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld, 2);
             result.Origin = unpacker.ReadGroup(FeatureGroup.ChargenOccupation, 5);
         }
         else
         {
-            unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld);
+            result.ChargenSelections[nameof(FeatureGroup.ChargenForgeWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld);
             result.Origin = unpacker.ReadGroup(FeatureGroup.ChargenOccupation);
         }
-        unpacker.ReadGroup(FeatureGroup.ChargenNavigator);
-        unpacker.ReadGroup(FeatureGroup.ChargenPsyker);
-        unpacker.ReadGroup(FeatureGroup.ChargenArbitrator);
-        unpacker.ReadGroup(FeatureGroup.ChargenMomentOfTriumph);
-        unpacker.ReadGroup(FeatureGroup.ChargenDarkestHour);
+        result.ChargenSelections[nameof(FeatureGroup.ChargenNavigator)] = unpacker.ReadGroup(FeatureGroup.ChargenNavigator);
+        result.ChargenSelections[nameof(FeatureGroup.ChargenPsyker)] = unpacker.ReadGroup(FeatureGroup.ChargenPsyker);
+        result.ChargenSelections[nameof(FeatureGroup.ChargenArbitrator)] = unpacker.ReadGroup(FeatureGroup.ChargenArbitrator);
+        result.ChargenSelections[nameof(FeatureGroup.ChargenMomentOfTriumph)] = unpacker.ReadGroup(FeatureGroup.ChargenMomentOfTriumph);
+        result.ChargenSelections[nameof(FeatureGroup.ChargenDarkestHour)] = unpacker.ReadGroup(FeatureGroup.ChargenDarkestHour);
 
         var exemplarArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(ExemplarArchetype);
         ReadArchetypeSelections(result, unpacker, firstArchetype);
