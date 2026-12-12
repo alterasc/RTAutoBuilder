@@ -43,7 +43,7 @@ public class SaveSpecificSettings
     {
         get
         {
-            if (field == null)
+            if (field == null && Game.Instance?.State?.PlayerState != null)
             {
                 TryLoadSaveSpecificSettings(null);
             }
@@ -73,9 +73,9 @@ public class SaveSpecificSettings
             Instance?.Save();
         }
 
-        [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.LoadFolderSave))]
-        [HarmonyPrefix]
-        private static void SaveManager_LoadRoutine_Patch()
+        [HarmonyPatch(typeof(Game), nameof(Game.DisposeState))]
+        [HarmonyPostfix]
+        private static void Game_DisposeState_Patch()
         {
             Instance = null;
         }
