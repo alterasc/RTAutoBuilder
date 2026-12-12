@@ -120,7 +120,7 @@ internal static class BuildCodeDecoder
 
         result.UnitId = character.ToString();
         BlueprintCareerPath firstArchetype;
-        BlueprintCareerPath secondArchetype;
+        BlueprintCareerPath? secondArchetype = null;
         try
         {
             if (result.Version < 3)
@@ -134,15 +134,18 @@ internal static class BuildCodeDecoder
                 result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
             }
             firstArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(result.FirstArchetype);
-            secondArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(result.SecondArchetype);
+            if (!string.IsNullOrEmpty(result.SecondArchetype))
+            {
+                secondArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(result.SecondArchetype);
+            }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            throw new Exception("Plan must have all archetypes set.");
+            throw new Exception($"Plan must have at least first archetype set: {e.Message}");
         }
-        if (firstArchetype == null || secondArchetype == null)
+        if (firstArchetype == null)
         {
-            throw new Exception("Plan must have all archetypes set.");
+            throw new Exception("Plan must have at least first archetype set.");
         }
         foreach (var stat in PlayerStatsSorted)
         {
@@ -171,8 +174,11 @@ internal static class BuildCodeDecoder
 
         var exemplarArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(ExemplarArchetype);
         ReadArchetypeSelections(result, unpacker, firstArchetype);
-        ReadArchetypeSelections(result, unpacker, secondArchetype);
-        ReadArchetypeSelections(result, unpacker, exemplarArchetype);
+        if (secondArchetype != null)
+        {
+            ReadArchetypeSelections(result, unpacker, secondArchetype);
+            ReadArchetypeSelections(result, unpacker, exemplarArchetype);
+        }
         return result;
     }
 
