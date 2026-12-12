@@ -1,4 +1,4 @@
-﻿using Kingmaker.UnitLogic.Levelup.Selections;
+using Kingmaker.UnitLogic.Levelup.Selections;
 using Kingmaker.UnitLogic.Progression.Paths;
 
 namespace RTAutoBuilder;

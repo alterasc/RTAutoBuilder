@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using Kingmaker;
 using Kingmaker.EntitySystem.Persistence;
 using Newtonsoft.Json;
