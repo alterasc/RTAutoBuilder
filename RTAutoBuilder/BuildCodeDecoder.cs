@@ -1,5 +1,4 @@
 using Kingmaker.Blueprints;
-using Kingmaker.Blueprints.Facts;
 using Kingmaker.UnitLogic.Levelup.Selections;
 using Kingmaker.UnitLogic.Levelup.Selections.Feature;
 using Kingmaker.UnitLogic.Progression.Paths;
@@ -91,8 +90,7 @@ internal static class BuildCodeDecoder
         }
         catch (Exception e)
         {
-            Main.Log.LogException($"Failed to decode code {code}: {e.Message}", e);
-            throw new Exception("Invalid code");
+            throw new Exception("Base62 decode error", e);
         }
         var unpacker = new BitUnpacker(arr);
         var result = new BuildPlan();
@@ -100,11 +98,11 @@ internal static class BuildCodeDecoder
         result.Version = unpacker.Read(5);
         if (result.Version < 1)
         {
-            throw new Exception("Invalid code version");
+            throw new Exception($"Invalid code version: {result.Version}");
         }
         if (result.Version > 3)
         {
-            throw new Exception("Build is marked for version not supported by this mod version. Update the mod.");
+            throw new Exception($"Build is marked for version ({result.Version}) not supported by this mod version. Update the mod.");
         }
         CharacterEnum character;
 
@@ -115,7 +113,7 @@ internal static class BuildCodeDecoder
         }
         else
         {
-            throw new Exception("Code for unknown character");
+            throw new Exception($"Code for unknown character, index {index}");
         }
 
         result.UnitId = character.ToString();
@@ -145,7 +143,7 @@ internal static class BuildCodeDecoder
         }
         if (firstArchetype == null)
         {
-            throw new Exception("Plan must have at least first archetype set.");
+            throw new Exception($"Plan must have at least first archetype set");
         }
         foreach (var stat in PlayerStatsSorted)
         {
@@ -307,15 +305,21 @@ internal static class BuildCodeDecoder
             }
 
             int value = Read(length);
-            //Main.Log.Log($"Read {length} bits, value: {value}, new offset: {_bitOffset}, mapped group: {mappedGroup}, original group: {featureGroup}");
             if (value == 0)
             {
                 return string.Empty;
             }
             Main.Log.Log($"Read {value}, bits {length}, group {featureGroup}");
-            var result = Main.CodeGuidMap[mappedGroup][value];
-            Main.Log.Log($"Decode feature {ResourcesLibrary.TryGetBlueprint<BlueprintUnitFact>(result).Name}");
-            return result;
+            try
+            {
+                var result = Main.CodeGuidMap[mappedGroup][value];
+                Main.Log.Log($"Decoded {value}, bits {length}, group {featureGroup} into {result}");
+                return result;
+            }
+            catch (Exception e)
+            {
+                throw new Exception($"Could not decode {value}, bits {length}, group {featureGroup}", e);
+            }
         }
 
         public bool HasMore()

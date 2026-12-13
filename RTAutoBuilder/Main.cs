@@ -41,7 +41,6 @@ public static class Main
             Log.Log("Could not read number->guid mappings needed for decoding build codes");
             return false;
         }
-        RefreshSavedPlans();
 
         try
         {
@@ -515,7 +514,7 @@ public static class Main
         catch (Exception e)
         {
             Log.LogException(e);
-            outputText = $"Invalid code: {e.Message}";
+            outputText = $"Invalid code {trimmedText}: {e.Message}";
             return;
         }
         inputText = string.Empty;
