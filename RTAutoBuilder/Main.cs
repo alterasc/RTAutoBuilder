@@ -82,7 +82,7 @@ public static class Main
      * Plans loaded from settings may predate newer BuildPlan fields;
      * re-decode each from its code so all data is current.
      */
-    private static void RefreshSavedPlans()
+    public static void RefreshSavedPlans()
     {
         foreach (var plan in Settings.BuildPlans.Where(x => x.PlanVersion < BuildCodeDecoder.CurrentBuildPlanVersion))
         {
@@ -257,7 +257,7 @@ public static class Main
         {
             string label = GetCharacterLabel(entry);
             GUILayout.Label(label, unitHeaderStyle, firstColumnWidth);
-            if (isInParty && unit != null && !isMercenary)
+            if (isInParty && unit != null)
             {
                 GUILayout.Label("", labelWidth);
                 GUILayout.Label("", labelWidth);
@@ -355,7 +355,7 @@ public static class Main
                 DrawCopyUrlButton(plan, labelWidth);
                 DrawDeleteButton(plan, unit, labelWidth);
                 plan.BuildComment = GUILayout.TextArea(plan.BuildComment, commentWidth);
-                DrawCopyAsMercButton(plan, rtCharacter, labelWidth);
+                DrawCopyAsCharacterButton(plan, rtCharacter, labelWidth);
             });
         }
     }
@@ -469,20 +469,33 @@ public static class Main
         }
     }
 
-    private static void DrawCopyAsMercButton(BuildPlan plan, CharacterEnum rtCharacter, GUILayoutOption labelWidth)
+    private static void DrawCopyAsCharacterButton(BuildPlan plan, CharacterEnum rtCharacter, GUILayoutOption labelWidth)
     {
-        if (rtCharacter != CharacterEnum.RogueTrader)
+        CharacterEnum targetCharacter;
+        string targetName;
+        if (rtCharacter == CharacterEnum.RogueTrader)
+        {
+            targetCharacter = CharacterEnum.CustomCompanion;
+            targetName = "mercenary";
+        }
+        else if (rtCharacter is CharacterEnum.CustomCompanion)
+        {
+            targetCharacter = CharacterEnum.RogueTrader;
+            targetName = "Rogue Trader";
+        }
+        else
         {
             return;
         }
 
-        if (GUILayout.Button("Copy as merc", labelWidth))
+        var buttonLabel = targetCharacter == CharacterEnum.CustomCompanion ? "Copy as merc" : "Copy as RT";
+        if (GUILayout.Button(buttonLabel, labelWidth))
         {
-            var newCode = BuildCodeDecoder.ReencodeAsCharacter(plan.BuildCode, CharacterEnum.CustomCompanion);
+            var newCode = BuildCodeDecoder.ReencodeAsCharacter(plan.BuildCode, targetCharacter);
             var existing = Settings.BuildPlans.Any(x => x.BuildCode == newCode);
             if (existing)
             {
-                outputText = "Plan already exists for mercenary";
+                outputText = $"Plan already exists for {targetName}";
             }
             else
             {
@@ -493,7 +506,7 @@ public static class Main
                 }
                 Settings.BuildPlans.Add(copy);
                 Settings.Save();
-                outputText = "Copied plan to mercenary";
+                outputText = $"Copied plan to {targetName}";
             }
         }
     }
