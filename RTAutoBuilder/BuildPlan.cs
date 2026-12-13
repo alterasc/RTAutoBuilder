@@ -1,3 +1,4 @@
+using Kingmaker.EntitySystem.Stats.Base;
 using Kingmaker.UnitLogic.Levelup.Selections;
 using Kingmaker.UnitLogic.Progression.Paths;
 
@@ -22,6 +23,25 @@ public class BuildPlan
     {
         return ChargenSelections.TryGetValue(group.ToString(), out var selection) ? selection : null;
     }
+
+    public string? GetChargenFeature(FeatureGroup group)
+    {
+        return group switch
+        {
+            FeatureGroup.ChargenHomeworld => Homeworld,
+            FeatureGroup.ChargenOccupation => Origin,
+            FeatureGroup.ChargenAttribute => null, // handled by the attributes phase patch
+            _ => GetChargenSelection(group),
+        };
+    }
+
+    public bool TryGetStatRanks(string statName, out StatType stat, out int ranks)
+    {
+        ranks = Attributes.TryGetValue(statName, out var value) ? value : 0;
+        stat = default;
+        return ranks > 0 && Enum.TryParse(statName, out stat);
+    }
+
     public class PlanRankEntry
     {
         public string FeatureGroup = null!;
