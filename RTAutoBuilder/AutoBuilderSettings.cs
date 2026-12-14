@@ -9,6 +9,7 @@ public class AutoBuilderSettings
         return Path.Combine(Main.ModEntry.Path, $"{nameof(AutoBuilderSettings)}.json");
     }
 
+    public bool AddEntriesToChargen = true;
     public List<string> KnownBuildCodes = [];
     public List<BuildPlan> BuildPlans = [];
     public void Save()

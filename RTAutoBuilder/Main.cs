@@ -7,6 +7,7 @@ using Kingmaker.UnitLogic.Progression.Features;
 using Kingmaker.UnitLogic.Progression.Paths;
 using Kingmaker.Utility.DotNetExtensions;
 using Newtonsoft.Json;
+using RTAutoBuilder.UMMTools;
 using System.Reflection;
 using UnityEngine;
 using UnityModManagerNet;
@@ -18,6 +19,7 @@ namespace RTAutoBuilder;
 #endif
 public static class Main
 {
+    public const string BASE_PLANNER_URL = "https://rt-planner.pages.dev";
     internal static Harmony HarmonyInstance = null!;
     internal static UnityModManager.ModEntry.ModLogger Log = null!;
     internal static UnityModManager.ModEntry ModEntry = null!;
@@ -44,7 +46,34 @@ public static class Main
 
         try
         {
-            HarmonyInstance.PatchAll(Assembly.GetExecutingAssembly());
+            var levelUpPatchTypes = new[]
+            {
+                typeof(Patches.CareerPathVM_Patches),
+                typeof(SaveSpecificSettings.Patches),
+            };
+            foreach (var type in levelUpPatchTypes)
+            {
+                HarmonyInstance.CreateClassProcessor(type).Patch();
+            }
+            if (Settings.AddEntriesToChargen)
+            {
+                var chargenPatchTypes = new[]
+                {
+                    typeof(Chargen.CharGenPatches.CharGenPregenPhase_Patches),
+                    typeof(Chargen.CharGenPatches.CharGenBackgroundPhase_Patches),
+                    typeof(Chargen.CharGenPatches.CharGenCareerPhase_Patches),
+                    typeof(Chargen.CharGenPatches.CharGenAttributesPhase_Patches),
+                    typeof(Chargen.CharGenPatches.CharGenVM_Patches),
+                };
+                foreach (var type in chargenPatchTypes)
+                {
+                    HarmonyInstance.CreateClassProcessor(type).Patch();
+                }
+            }
+            else
+            {
+                Log.Log("Chargen build injection is disabled");
+            }
         }
         catch
         {
@@ -77,6 +106,7 @@ public static class Main
 
     private static string inputText = "";
     private static string outputText = "";
+    private static int selectedTab;
 
     /**
      * Plans loaded from settings may predate newer BuildPlan fields;
@@ -136,6 +166,15 @@ public static class Main
         }
         GUILayout.BeginVertical(GUILayout.Width(1900));
 
+        UI.TabBar(ref selectedTab,
+            new NamedAction("Plan Management", () => DrawPlansTab(modEntry, isInGame)),
+            new NamedAction("Settings", DrawSettingsTab));
+
+        GUILayout.EndVertical();
+    }
+
+    private static void DrawPlansTab(UnityModManager.ModEntry modEntry, bool isInGame)
+    {
         DrawInputSection(modEntry);
         DrawTableHeader(FirstColumnWidth, LabelWidth, CommentWidth);
 
@@ -147,7 +186,19 @@ public static class Main
             DrawPlanRows(entry, FirstColumnWidth, LabelWidth, CommentWidth);
             GUILayout.Space(10);
         }
-        GUILayout.EndVertical();
+    }
+
+    private static void DrawSettingsTab()
+    {
+        var addEntries = GUILayout.Toggle(Settings.AddEntriesToChargen,
+            "Add build entries to character creation");
+        if (addEntries != Settings.AddEntriesToChargen)
+        {
+            Settings.AddEntriesToChargen = addEntries;
+            Settings.Save();
+        }
+        GUILayout.Space(5);
+        GUILayout.Label(UI.Grey("(changes take effect after game restart)"));
     }
 
     private static void DrawInputSection(UnityModManager.ModEntry modEntry)
@@ -280,7 +331,7 @@ public static class Main
                     try
                     {
                         var code = Exporter.ExportCompanions(unit);
-                        var finalUrl = $"https://rt-planner.pages.dev/?buildCode={code}";
+                        var finalUrl = $"{BASE_PLANNER_URL}/?buildCode={code}";
                         GUIUtility.systemCopyBuffer = finalUrl;
                     }
                     catch (Exception e)
@@ -440,7 +491,7 @@ public static class Main
         {
             try
             {
-                var finalUrl = $"https://rt-planner.pages.dev/?buildCode={plan.BuildCode}";
+                var finalUrl = $"{BASE_PLANNER_URL}/?buildCode={plan.BuildCode}";
                 GUIUtility.systemCopyBuffer = finalUrl;
             }
             catch (Exception e)

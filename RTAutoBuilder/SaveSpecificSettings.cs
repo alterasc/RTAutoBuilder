@@ -64,7 +64,7 @@ public class SaveSpecificSettings
     }
 
     [HarmonyPatch]
-    private class Patches
+    internal class Patches
     {
         [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.SaveRoutine))]
         [HarmonyPrefix]
