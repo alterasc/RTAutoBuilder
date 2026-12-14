@@ -43,6 +43,11 @@ public static class Main
             Log.Log("Could not read number->guid mappings needed for decoding build codes");
             return false;
         }
+        if (!BuildPlanVersions.Load())
+        {
+            Log.Log("Could not read group bit lengths per plan version needed for decoding build codes");
+            return false;
+        }
 
         try
         {
@@ -85,7 +90,7 @@ public static class Main
     private static bool ReadMapping()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = $"{nameof(RTAutoBuilder)}.facts_enumerated.json";
+        var resourceName = $"{nameof(RTAutoBuilder)}.Data.facts_enumerated.json";
         try
         {
             using Stream stream = assembly.GetManifestResourceStream(resourceName);

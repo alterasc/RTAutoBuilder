@@ -96,14 +96,7 @@ internal static class BuildCodeDecoder
         var result = new BuildPlan();
         result.BuildCode = code;
         result.Version = unpacker.Read(5);
-        if (result.Version < 1)
-        {
-            throw new Exception($"Invalid code version: {result.Version}");
-        }
-        if (result.Version > 3)
-        {
-            throw new Exception($"Build is marked for version ({result.Version}) not supported by this mod version. Update the mod.");
-        }
+        unpacker.GroupLengths = BuildPlanVersions.GetGroupLengths(result.Version);
         CharacterEnum character;
 
         int index = unpacker.Read(5);
@@ -121,16 +114,8 @@ internal static class BuildCodeDecoder
         BlueprintCareerPath? secondArchetype = null;
         try
         {
-            if (result.Version < 3)
-            {
-                result.FirstArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath, 4);
-                result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath, 4);
-            }
-            else
-            {
-                result.FirstArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
-                result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
-            }
+            result.FirstArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
+            result.SecondArchetype = unpacker.ReadGroup(FeatureGroup.ChargenCareerPath);
             firstArchetype = ResourcesLibrary.TryGetBlueprint<BlueprintCareerPath>(result.FirstArchetype);
             if (!string.IsNullOrEmpty(result.SecondArchetype))
             {
@@ -153,17 +138,8 @@ internal static class BuildCodeDecoder
 
         result.ChargenSelections[nameof(FeatureGroup.ChargenImperialWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenImperialWorld);
 
-        if (result.Version == 1)
-        {
-            // ForgeWorld was 1 bit shorter
-            result.ChargenSelections[nameof(FeatureGroup.ChargenForgeWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld, 2);
-            result.Origin = unpacker.ReadGroup(FeatureGroup.ChargenOccupation, 5);
-        }
-        else
-        {
-            result.ChargenSelections[nameof(FeatureGroup.ChargenForgeWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld);
-            result.Origin = unpacker.ReadGroup(FeatureGroup.ChargenOccupation);
-        }
+        result.ChargenSelections[nameof(FeatureGroup.ChargenForgeWorld)] = unpacker.ReadGroup(FeatureGroup.ChargenForgeWorld);
+        result.Origin = unpacker.ReadGroup(FeatureGroup.ChargenOccupation);
         result.ChargenSelections[nameof(FeatureGroup.ChargenNavigator)] = unpacker.ReadGroup(FeatureGroup.ChargenNavigator);
         result.ChargenSelections[nameof(FeatureGroup.ChargenPsyker)] = unpacker.ReadGroup(FeatureGroup.ChargenPsyker);
         result.ChargenSelections[nameof(FeatureGroup.ChargenArbitrator)] = unpacker.ReadGroup(FeatureGroup.ChargenArbitrator);
@@ -272,6 +248,7 @@ internal static class BuildCodeDecoder
     {
         private readonly byte[] _data;
         private int _bitOffset;
+        internal Dictionary<string, int> GroupLengths = [];
 
         public BitUnpacker(byte[] data)
         {
@@ -296,10 +273,10 @@ internal static class BuildCodeDecoder
             return value;
         }
 
-        public string ReadGroup(FeatureGroup featureGroup, int length = 0)
+        public string ReadGroup(FeatureGroup featureGroup)
         {
             string mappedGroup = MapGroup(featureGroup);
-            if (length == 0)
+            if (!GroupLengths.TryGetValue(mappedGroup, out int length))
             {
                 length = GetGroupLength(mappedGroup);
             }
