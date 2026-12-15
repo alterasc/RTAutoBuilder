@@ -93,9 +93,12 @@ internal static class BuildCodeDecoder
             throw new Exception("Base62 decode error", e);
         }
         var unpacker = new BitUnpacker(arr);
-        var result = new BuildPlan();
-        result.BuildCode = code;
-        result.Version = unpacker.Read(5);
+        var result = new BuildPlan
+        {
+            BuildCode = code,
+            Version = unpacker.Read(5),
+            PlanVersion = CurrentBuildPlanVersion,
+        };
         unpacker.GroupLengths = BuildPlanVersions.GetGroupLengths(result.Version);
         CharacterEnum character;
 

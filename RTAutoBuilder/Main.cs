@@ -113,34 +113,6 @@ public static class Main
     private static string outputText = "";
     private static int selectedTab;
 
-    /**
-     * Plans loaded from settings may predate newer BuildPlan fields;
-     * re-decode each from its code so all data is current.
-     */
-    public static void RefreshSavedPlans()
-    {
-        foreach (var plan in Settings.BuildPlans.Where(x => x.PlanVersion < BuildCodeDecoder.CurrentBuildPlanVersion))
-        {
-            try
-            {
-                var fresh = BuildCodeDecoder.Decode(plan.BuildCode);
-                plan.UnitId = fresh.UnitId;
-                plan.FirstArchetype = fresh.FirstArchetype;
-                plan.SecondArchetype = fresh.SecondArchetype;
-                plan.Homeworld = fresh.Homeworld;
-                plan.Origin = fresh.Origin;
-                plan.Selections = fresh.Selections;
-                plan.Attributes = fresh.Attributes;
-                plan.ChargenSelections = fresh.ChargenSelections;
-                plan.PlanVersion = BuildCodeDecoder.CurrentBuildPlanVersion;
-            }
-            catch (Exception e)
-            {
-                Log.LogException($"Could not re-decode saved plan {plan.BuildCode}", e);
-            }
-        }
-    }
-
     private static void LayoutHorizontal(Action body)
     {
         GUILayout.BeginHorizontal();

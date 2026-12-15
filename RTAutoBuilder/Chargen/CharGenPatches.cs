@@ -81,7 +81,7 @@ public static class CharGenPatches
         /// <param name="phase"></param>
         private static void AddBuildEntries(CharGenPregenPhaseVM phase)
         {
-            Main.RefreshSavedPlans();
+            RefreshSavedPlans();
             var plans = GetPlansForPhase(phase.CharGenContext.CharGenConfig);
             foreach (var plan in plans)
             {
@@ -346,4 +346,39 @@ public static class CharGenPatches
         var parts = new[] { homeworld, origin, firstArch, secondArch }.Where(name => !string.IsNullOrEmpty(name)).ToList();
         return string.Join(" / ", parts);
     }
+
+    /**
+     * Plans loaded from settings may predate newer BuildPlan fields;
+     * re-decode each from its code so all data is current.
+     */
+    public static void RefreshSavedPlans()
+    {
+        var changed = false;
+        foreach (var plan in Main.Settings.BuildPlans.Where(x => x.PlanVersion < BuildCodeDecoder.CurrentBuildPlanVersion))
+        {
+            try
+            {
+                var fresh = BuildCodeDecoder.Decode(plan.BuildCode);
+                plan.UnitId = fresh.UnitId;
+                plan.FirstArchetype = fresh.FirstArchetype;
+                plan.SecondArchetype = fresh.SecondArchetype;
+                plan.Homeworld = fresh.Homeworld;
+                plan.Origin = fresh.Origin;
+                plan.Selections = fresh.Selections;
+                plan.Attributes = fresh.Attributes;
+                plan.ChargenSelections = fresh.ChargenSelections;
+                plan.PlanVersion = BuildCodeDecoder.CurrentBuildPlanVersion;
+                changed = true;
+            }
+            catch (Exception e)
+            {
+                Main.Log.LogException($"Could not re-decode saved plan {plan.BuildCode}", e);
+            }
+        }
+        if (changed)
+        {
+            Main.Settings.Save();
+        }
+    }
+
 }
